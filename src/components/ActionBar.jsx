@@ -137,12 +137,6 @@ function ActionBar({ readme, hasContent }) {
     }
   }, [readme, showToast]);
 
-  /**
-   * Copy as raw text for manual use
-   */
-  const handleCopyRaw = useCallback(async () => {
-    await handleCopy();
-  }, [handleCopy]);
 
   const dismissToast = useCallback(() => {
     setToast(null);

@@ -4,7 +4,7 @@
  * of tech stack. Handles all invalid input gracefully.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { analyzePackageJson, getCategoryLabel } from '../utils/packageAnalyzer.js';
 
 /**
@@ -16,6 +16,7 @@ function PackageAnalyzer({ onAutoFill }) {
   const [jsonInput, setJsonInput] = useState('');
   const [result, setResult] = useState(null); // { detected, techStack, error, packageName, version }
   const [autoFilled, setAutoFilled] = useState(false);
+  const debounceRef = useRef(null);
 
   const handleInputChange = useCallback((e) => {
     const value = e && e.target ? e.target.value : '';
@@ -27,9 +28,12 @@ function PackageAnalyzer({ onAutoFill }) {
       return;
     }
 
-    // Analyze on every change — pure function, safe
-    const analysis = analyzePackageJson(value);
-    setResult(analysis);
+    // Debounce analysis by 300ms — prevents stutter on large paste/typing
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      const analysis = analyzePackageJson(value);
+      setResult(analysis);
+    }, 300);
   }, []);
 
   const handleAutoFill = useCallback(() => {
@@ -39,20 +43,11 @@ function PackageAnalyzer({ onAutoFill }) {
   }, [result, onAutoFill]);
 
   const handleClear = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
     setJsonInput('');
     setResult(null);
     setAutoFilled(false);
   }, []);
-
-  // Group detected libs by category for display
-  const groupedDetected = result && result.detected
-    ? result.detected.reduce((acc, item) => {
-        const cat = item.category || 'other';
-        if (!acc[cat]) acc[cat] = [];
-        acc[cat].push(item);
-        return acc;
-      }, {})
-    : {};
 
   return (
     <section className="card" aria-label="Package.json Analyzer">
